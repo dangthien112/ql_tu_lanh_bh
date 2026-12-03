@@ -6,6 +6,32 @@ const fs = require('fs');
 const db = require('../db');
 const { processAndSaveImage, moveImagesOnUpdate, deleteFridgeImages, removeDiacritics, UPLOADS_ROOT } = require('../utils/imageHelper');
 
+// Get lock settings helper
+const getLockSettings = () => {
+  try {
+    const setting = db.prepare("SELECT value FROM settings WHERE key = 'lock_settings'").get();
+    if (setting) {
+      return JSON.parse(setting.value);
+    }
+  } catch (e) {}
+  return null;
+};
+
+const getLockSettings = () => {
+  try {
+    const setting = db.prepare("SELECT value FROM settings WHERE key = 'lock_settings'").get();
+    if (setting) {
+      return JSON.parse(setting.value);
+    }
+  } catch (e) {}
+  return null;
+};
+
+const checkLock = (settings, action) => {
+  if (!settings) return false;
+  return settings[action] === true;
+};
+
 const upload = multer({ storage: multer.memoryStorage() });
 
 // Lấy danh sách tủ (kèm tên trường)
@@ -56,6 +82,12 @@ router.post('/', upload.fields([
   { name: 'qr_photo', maxCount: 1 }
 ]), async (req, res) => {
   try {
+    // Check lock setting for add
+    const lockSettings = getLockSettings();
+    if (checkLock(lockSettings, 'add_locked')) {
+      return res.status(403).json({ error: 'Thêm tủ đang bị khóa!' });
+    }
+
     const { qr_code, type, issue_date, notes, school_id } = req.body;
     if (!qr_code || !type) {
       return res.status(400).json({ error: 'Mã QR và Loại tủ là bắt buộc' });
@@ -103,6 +135,12 @@ router.put('/:id', upload.fields([
   { name: 'qr_photo', maxCount: 1 }
 ]), async (req, res) => {
   try {
+    // Check lock setting for edit
+    const lockSettings = getLockSettings();
+    if (checkLock(lockSettings, 'edit_locked')) {
+      return res.status(403).json({ error: 'Chỉnh sửa thông tin tủ đang bị khóa!' });
+    }
+
     const { id } = req.params;
     const { qr_code, type, issue_date, notes, school_id, existing_photos, existing_qr_photo } = req.body;
 
@@ -191,6 +229,12 @@ router.put('/:id', upload.fields([
 // Xóa tủ lạnh
 router.delete('/:id', (req, res) => {
   try {
+    // Check lock setting for delete
+    const lockSettings = getLockSettings();
+    if (checkLock(lockSettings, 'delete_locked')) {
+      return res.status(403).json({ error: 'Xóa tủ đang bị khóa!' });
+    }
+
     const { id } = req.params;
     const { deleteImages } = req.query;
 
@@ -224,6 +268,12 @@ router.get('/:id/history', (req, res) => {
 // Luân chuyển tủ lạnh sang điểm trường mới
 router.post('/:id/transfer', async (req, res) => {
   try {
+    // Check lock setting for transfer
+    const lockSettings = getLockSettings();
+    if (checkLock(lockSettings, 'transfer_locked')) {
+      return res.status(403).json({ success: false, error: 'Luân chuyển tủ đang bị khóa!' });
+    }
+
     const { id } = req.params;
     const { school_id, transfer_date, notes } = req.body;
 
