@@ -1,7 +1,7 @@
 #!/bin/bash
 echo "=================================================="
 echo "Đang khởi động App Quản lý Tủ lạnh (Linux)..."
-echo "==================================================
+echo "=================================================="
 
 cd "$(dirname "$0")"
 
@@ -16,5 +16,5 @@ if [ ! -d "client/node_modules" ]; then
 fi
 
 echo ""
-echo "Đang build giao diện và khởi động server..."
-npm run dev
+echo "Đang khởi động ứng dụng..."
+npm start

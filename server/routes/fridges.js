@@ -17,16 +17,6 @@ const getLockSettings = () => {
   return null;
 };
 
-const getLockSettings = () => {
-  try {
-    const setting = db.prepare("SELECT value FROM settings WHERE key = 'lock_settings'").get();
-    if (setting) {
-      return JSON.parse(setting.value);
-    }
-  } catch (e) {}
-  return null;
-};
-
 const checkLock = (settings, action) => {
   if (!settings) return false;
   return settings[action] === true;
