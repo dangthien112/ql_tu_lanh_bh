@@ -5,15 +5,19 @@ const API_BASE = 'http://localhost:3001/api';
 export const api = {
   // Fridges
   getFridges: () => axios.get(`${API_BASE}/fridges`).then(res => res.data),
-  addFridge: (formData) => axios.post(`${API_BASE}/fridges`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+  addFridge: (formData, settings) => axios.post(`${API_BASE}/fridges`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data', 'x-settings': JSON.stringify(settings || {}) }
   }).then(res => res.data),
-  updateFridge: (id, formData) => axios.put(`${API_BASE}/fridges/${id}`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+  updateFridge: (id, formData, settings) => axios.put(`${API_BASE}/fridges/${id}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data', 'x-settings': JSON.stringify(settings || {}) }
   }).then(res => res.data),
-  deleteFridge: (id, deleteImages = false) => axios.delete(`${API_BASE}/fridges/${id}?deleteImages=${deleteImages}`).then(res => res.data),
+  deleteFridge: (id, deleteImages = false, settings) => axios.delete(`${API_BASE}/fridges/${id}?deleteImages=${deleteImages}`, {
+    headers: { 'x-settings': JSON.stringify(settings || {}) }
+  }).then(res => res.data),
   getFridgeHistory: (id) => axios.get(`${API_BASE}/fridges/${id}/history`).then(res => res.data),
-  transferFridge: (id, data) => axios.post(`${API_BASE}/fridges/${id}/transfer`, data).then(res => res.data),
+  transferFridge: (id, data, settings) => axios.post(`${API_BASE}/fridges/${id}/transfer`, data, {
+    headers: { 'x-settings': JSON.stringify(settings || {}) }
+  }).then(res => res.data),
 
   // Schools
   getSchools: () => axios.get(`${API_BASE}/schools`).then(res => res.data),

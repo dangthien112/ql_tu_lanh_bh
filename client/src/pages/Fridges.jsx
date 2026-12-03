@@ -9,6 +9,15 @@ export default function Fridges({ isLocked }) {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterSchool, setFilterSchool] = useState('');
+  const [lockSettings, setLockSettings] = useState({
+    qr_locked: true,
+    type_locked: false,
+    notes_locked: false,
+    add_locked: false,
+    edit_locked: false,
+    delete_locked: true,
+    transfer_locked: false
+  });
   
   // Modal states
   const [showModal, setShowModal] = useState(false);
@@ -58,11 +67,16 @@ export default function Fridges({ isLocked }) {
       console.error('Lỗi tải loại tủ:', err);
       setTypes([]);
     });
+    api.getSettings().then(res => {
+      if (res.lock_settings) {
+        setLockSettings(res.lock_settings);
+      }
+    }).catch(console.error);
   }, []);
 
   const openAddModal = () => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa bởi Quản trị viên!');
+    if (lockSettings.add_locked) {
+      alert('Thêm tủ mới đang bị khóa bởi Quản trị viên!');
       return;
     }
     setEditingFridge(null);
@@ -79,8 +93,8 @@ export default function Fridges({ isLocked }) {
   };
 
   const openEditModal = (f) => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa bởi Quản trị viên!');
+    if (lockSettings.edit_locked) {
+      alert('Sửa thông tin tủ đang bị khóa bởi Quản trị viên!');
       return;
     }
     setEditingFridge(f);
@@ -127,8 +141,8 @@ export default function Fridges({ isLocked }) {
   };
 
   const handleDelete = async (id) => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa!');
+    if (lockSettings.delete_locked) {
+      alert('Xóa tủ đang bị khóa bởi Quản trị viên!');
       return;
     }
     const delImg = window.confirm('Bạn có muốn xóa luôn các file ảnh liên quan đến tủ này trên ổ cứng không?');
@@ -139,8 +153,8 @@ export default function Fridges({ isLocked }) {
   };
 
   const openTransferModal = (f) => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa bởi Quản trị viên!');
+    if (lockSettings.transfer_locked) {
+      alert('Tính năng luân chuyển tủ đang bị khóa bởi Quản trị viên!');
       return;
     }
     setTransferFridge(f);
@@ -300,21 +314,27 @@ export default function Fridges({ isLocked }) {
             <h3>{editingFridge ? 'Sửa thông tin Tủ lạnh' : 'Thêm Tủ lạnh mới'}</h3>
             <form onSubmit={handleSubmit}>
               <div style={{ marginBottom: '12px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Mã QR</label>
+                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Mã QR {lockSettings.qr_locked && editingFridge && <span style={{ color: 'red', fontSize: '12px' }}>(Đã khóa)</span>}</label>
                 <input 
                   type="text" 
                   id="qrCodeInput"
                   value={qrCode} 
                   onChange={(e) => setQrCode(e.target.value)} 
+                  disabled={lockSettings.qr_locked && editingFridge}
                   required 
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}
+                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc', background: lockSettings.qr_locked && editingFridge ? '#e9ecef' : '#fff' }}
                   placeholder="Nhập hoặc quét mã QR"
                 />
               </div>
 
               <div style={{ marginBottom: '12px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Loại tủ</label>
-                <select value={type} onChange={(e) => setType(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}>
+                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Loại tủ {lockSettings.type_locked && <span style={{ color: 'red', fontSize: '12px' }}>(Đã khóa)</span>}</label>
+                <select 
+                  value={type} 
+                  onChange={(e) => setType(e.target.value)} 
+                  disabled={lockSettings.type_locked}
+                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc', background: lockSettings.type_locked ? '#e9ecef' : '#fff' }}
+                >
                   {Array.isArray(types) && types.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
                 </select>
               </div>
@@ -435,12 +455,13 @@ export default function Fridges({ isLocked }) {
               </div>
 
               <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Ghi chú</label>
+                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Ghi chú {lockSettings.notes_locked && <span style={{ color: 'red', fontSize: '12px' }}>(Đã khóa)</span>}</label>
                 <textarea 
                   value={notes} 
                   onChange={(e) => setNotes(e.target.value)} 
+                  disabled={lockSettings.notes_locked}
                   rows="3" 
-                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}
+                  style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc', background: lockSettings.notes_locked ? '#e9ecef' : '#fff' }}
                 />
               </div>
 

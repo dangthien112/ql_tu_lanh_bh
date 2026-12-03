@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 
-export default function Schools({ isLocked }) {
+export default function Schools({ lockSettings }) {
   const [schools, setSchools] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editingSchool, setEditingSchool] = useState(null);
@@ -25,8 +25,8 @@ export default function Schools({ isLocked }) {
   }, []);
 
   const openAddModal = () => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa!');
+    if (lockSettings.add_locked) {
+      alert('Thêm điểm trường đang bị khóa bởi Quản trị viên!');
       return;
     }
     setEditingSchool(null);
@@ -36,36 +36,14 @@ export default function Schools({ isLocked }) {
   };
 
   const openEditModal = (s) => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa!');
+    if (lockSettings.edit_locked) {
+      alert('Sửa điểm trường đang bị khóa bởi Quản trị viên!');
       return;
     }
     setEditingSchool(s);
     setName(s.name);
     setNotes(s.notes || '');
     setShowModal(true);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (editingSchool) {
-      await api.updateSchool(editingSchool.id, { name, notes });
-    } else {
-      await api.addSchool({ name, notes });
-    }
-    setShowModal(false);
-    loadSchools();
-  };
-
-  const handleDelete = async (id) => {
-    if (isLocked) {
-      alert('Hệ thống đang bị khóa chỉnh sửa!');
-      return;
-    }
-    if (window.confirm('Xóa điểm trường này sẽ đưa các tủ thuộc trường về lại Kho tổng. Bạn có chắc chắn muốn xóa?')) {
-      await api.deleteSchool(id);
-      loadSchools();
-    }
   };
 
   // Lọc dữ liệu

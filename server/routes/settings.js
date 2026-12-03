@@ -2,6 +2,17 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 
+// Default granular lock settings for each action
+const defaultLockSettings = {
+  qr_locked: true,          // Khóa mã QR - không cho sửa
+  type_locked: false,       // Khóa loại tủ  
+  notes_locked: false,      // Khóa ghi chú
+  add_locked: false,        // Khóa thêm mới
+  edit_locked: false,       // Khóa sửa thông tin
+  delete_locked: true,      // Khóa xóa
+  transfer_locked: false    // Khóa luân chuyển
+};
+
 // Lấy toàn bộ cài đặt
 router.get('/', (req, res) => {
   try {
@@ -14,6 +25,14 @@ router.get('/', (req, res) => {
         settingsObj[item.key] = item.value;
       }
     });
+    
+    // Ensure lock_settings has all keys with defaults
+    if (!settingsObj.lock_settings) {
+      settingsObj.lock_settings = defaultLockSettings;
+    } else {
+      settingsObj.lock_settings = { ...defaultLockSettings, ...settingsObj.lock_settings };
+    }
+    
     res.json(settingsObj);
   } catch (error) {
     console.error('Lỗi lấy cài đặt:', error);

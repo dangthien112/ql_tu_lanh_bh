@@ -16,9 +16,25 @@ export default function Settings({ isLocked, onLockChange }) {
   const [updating, setUpdating] = useState(false);
   const [updateMessage, setUpdateMessage] = useState('');
 
-  // Load danh sách loại tủ
+  // State cho lock settings tùy chỉnh
+  const [lockSettings, setLockSettings] = useState({
+    qr_locked: true,
+    type_locked: false,
+    notes_locked: false,
+    add_locked: false,
+    edit_locked: false,
+    delete_locked: true,
+    transfer_locked: false
+  });
+
+  // Load danh sách loại tủ và lock settings
   useEffect(() => {
     api.getFridgeTypes().then(setTypes).catch(console.error);
+    api.getSettings().then(res => {
+      if (res.lock_settings) {
+        setLockSettings(res.lock_settings);
+      }
+    }).catch(console.error);
   }, []);
 
   // Thêm loại tủ mới
@@ -67,6 +83,13 @@ export default function Settings({ isLocked, onLockChange }) {
     const newState = !isLocked;
     await api.updateSetting('locked', newState ? 'true' : 'false');
     onLockChange(newState);
+  };
+
+  // Cập nhật lock setting
+  const updateLockSetting = async (key, value) => {
+    const newSettings = { ...lockSettings, [key]: value };
+    setLockSettings(newSettings);
+    await api.updateSetting('lock_settings', newSettings);
   };
 
   // Kiểm tra cập nhật từ GitHub
@@ -216,16 +239,40 @@ export default function Settings({ isLocked, onLockChange }) {
         </div>
       </div>
 
-      {/* Cài đặt khóa chỉnh sửa */}
+      {/* Cài đặt khóa chỉnh sửa theo từng mục */}
       <div style={{ background: '#fff', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '20px' }}>
-        <h3>Bảo mật & Phân quyền</h3>
-        <p style={{ color: '#666' }}>Khóa chỉnh sửa để tránh nhân viên thao tác nhầm lẫn dữ liệu tủ và điểm trường.</p>
-        <button
-          onClick={toggleLock}
-          style={{ background: isLocked ? '#dc3545' : '#28a745', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}
-        >
-          {isLocked ? '🔒 Đang KHÓA chỉnh sửa (Bấm để Mở khóa)' : '🔓 Đang MỞ (Bấm để Khóa)'}
-        </button>
+        <h3>🔒 Khóa tùy chọn các trường</h3>
+        <p style={{ color: '#666' }}>Chọn các mục cần khóa để tránh nhân viên thao tác nhầm lẫn.</p>
+        <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Mã QR - Không cho sửa mã QR</span>
+            <input type="checkbox" checked={lockSettings.qr_locked} onChange={(e) => updateLockSetting('qr_locked', e.target.checked)} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Loại tủ - Không cho sửa loại tủ</span>
+            <input type="checkbox" checked={lockSettings.type_locked} onChange={(e) => updateLockSetting('type_locked', e.target.checked)} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Ghi chú - Không cho sửa ghi chú</span>
+            <input type="checkbox" checked={lockSettings.notes_locked} onChange={(e) => updateLockSetting('notes_locked', e.target.checked)} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Thêm mới - Khóa nút "Thêm tủ mới"</span>
+            <input type="checkbox" checked={lockSettings.add_locked} onChange={(e) => updateLockSetting('add_locked', e.target.checked)} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Sửa thông tin - Khóa nút "Sửa"</span>
+            <input type="checkbox" checked={lockSettings.edit_locked} onChange={(e) => updateLockSetting('edit_locked', e.target.checked)} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Xóa - Khóa nút "Xóa"</span>
+            <input type="checkbox" checked={lockSettings.delete_locked} onChange={(e) => updateLockSetting('delete_locked', e.target.checked)} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>Luân chuyển - Khóa tính năng luân chuyển tủ</span>
+            <input type="checkbox" checked={lockSettings.transfer_locked} onChange={(e) => updateLockSetting('transfer_locked', e.target.checked)} />
+          </div>
+        </div>
       </div>
 
       {/* Nhập danh sách Điểm trường từ Excel */}

@@ -52,8 +52,10 @@ database.exec(`CREATE TABLE IF NOT EXISTS fridge_types (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 )`);
 
+// Seed mặc định cho lock settings (granular permissions)
 database.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('locked', 'false')`).run();
 database.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('visible_columns', '{"qr":true,"type":true,"date":true,"school":true,"notes":true}')`).run();
+database.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('lock_settings', '{"qr_locked":true,"type_locked":false,"notes_locked":false,"add_locked":false,"edit_locked":false,"delete_locked":true,"transfer_locked":false}')`).run();
 
 // Seed mặc định cho các loại tủ (chỉ chèn khi bảng hoàn toàn trống)
 const countTypes = database.prepare('SELECT COUNT(*) as count FROM fridge_types').get().count;
