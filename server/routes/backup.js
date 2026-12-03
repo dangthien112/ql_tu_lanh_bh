@@ -101,12 +101,34 @@ router.get('/export-excel', (req, res) => {
     // Lấy trường
     const schools = db.prepare('SELECT name, issue_date, notes FROM schools').all();
 
+    // Lấy lịch sử luân chuyển tủ
+    const transfers = db.prepare(`
+      SELECT t.id, t.fridge_id, t.from_location, t.to_location, t.transfer_date, t.notes, f.qr_code
+      FROM transfer_history t
+      JOIN fridges f ON t.fridge_id = f.id
+      ORDER BY t.id DESC
+    `).all();
+
     const wb = xlsx.utils.book_new();
     const wsFridges = xlsx.utils.json_to_sheet(fridges);
     const wsSchools = xlsx.utils.json_to_sheet(schools);
+    // Tạo sheet lịch sử luân chuyển
+    const wsTransfer = [];
+    // Header
+    wsTransfer.push([{ val: 'Mã QR', header: 'Mã QR', colWidth: 15 },
+                     { val: 'Từ điểm', header: 'Từ điểm', colWidth: 20 },
+                     { val: 'Đến điểm', header: 'Đến điểm', colWidth: 20 },
+                     { val: 'Ngày luân chuyển', header: 'Ngày luân chuyển', colWidth: 18 },
+                     { val: 'Ghi chú', header: 'Ghi chú', colWidth: 25 }]);
+    transfers.forEach(t => {
+      wsTransfer.push([t.qr_code, t.from_location || '', t.to_location || '', t.transfer_date || '', t.notes || '']);
+    });
+    // Normalize to array of objects for sheet
+    const wsTransferObj = xlsx.utils.aoa_to_sheet(wsTransfer);
 
     xlsx.utils.book_append_sheet(wb, wsFridges, 'Danh_sach_tu');
     xlsx.utils.book_append_sheet(wb, wsSchools, 'Danh_sach_truong');
+    xlsx.utils.book_append_sheet(wb, wsTransferObj, 'Lich_su_luan_chuyen');
 
     const buffer = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
 
