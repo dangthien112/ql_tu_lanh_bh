@@ -9,6 +9,7 @@ const unzipper = require('unzipper');
 // Ví dụ: 'username/repository-name'
 // Repository này nên chứa file .zip đã build sẵn hoặc file cài đặt cập nhật.
 const GITHUB_REPO = process.env.GITHUB_REPO || 'dangthien112/ql_tu_lanh_bh';
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
 
 // Đọc phiên bản hiện tại từ package.json của ứng dụng
 const packageJson = require('../../package.json');
@@ -21,7 +22,10 @@ router.get('/check', (req, res) => {
   const options = {
     hostname: 'api.github.com',
     path: `/repos/${GITHUB_REPO}/releases/latest`,
-    headers: { 'User-Agent': 'Refrigerator-Manager-App' }
+    headers: { 
+      'User-Agent': 'Refrigerator-Manager-App',
+      ...(GITHUB_TOKEN ? { 'Authorization': `token ${GITHUB_TOKEN}` } : {})
+    }
   };
 
   https.get(options, (githubRes) => {
