@@ -1,4 +1,4 @@
-name: Build and Release Windows App
+name: Build & Release Windows App
 
 on:
   push:
@@ -6,49 +6,86 @@ on:
       - 'v*'
 
 jobs:
-  build-and-release:
+  build-windows:
     runs-on: windows-latest
     permissions:
       contents: write
 
     steps:
+      # Bước 1: Lấy source code từ repository
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Bước 2: Thiết lập Node.js 18
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '18'
           cache: 'npm'
 
-      - name: Install dependencies (Server & Client)
-        run: |
-          npm install
-          cd client
-          npm install
+      # Bước 3: Cài đặt dependencies (server + client)
+      - name: Install server dependencies
+        run: npm install
 
+      - name: Install client dependencies
+        run: cd client && npm install
+
+      # Bước 4: Build frontend React
       - name: Build React Frontend
         run: npm run build
 
-      - name: Build Windows Executable (pkg)
-        run: |
-          npx pkg . --target node18-win-x64 --output refrigerator-manager.exe
+      # Bước 5: Đóng gói thành .exe cho Windows
+      - name: Build Windows Executable
+        run: npx pkg . --target node18-win-x64 --output refrigerator-manager.exe
 
-      - name: Create Installer Package (ZIP)
+      # Bước 6: Chuẩn bị file cài đặt
+      - name: Prepare Installer Package
+        shell: pwsh
         run: |
-          mkdir -p installer_pkg
-          copy refrigerator-manager.exe installer_pkg\
-          copy Cài_Đặt_Nhanh.bat installer_pkg\
-          copy install.ps1 installer_pkg\
-          copy README.txt installer_pkg\
-          cd installer_pkg
-          Compress-Archive -Path * -DestinationPath ../refrigerator-manager-installer.zip
+          Write-Host "Creating installer package..."
+          New-Item -ItemType Directory -Path "installer_pkg" -Force
+          
+          Copy-Item -Path "refrigerator-manager.exe" -Destination "installer_pkg/"
+          Copy-Item -Path "Cài_Đặt_Nhanh.bat" -Destination "installer_pkg/"
+          Copy-Item -Path "install.ps1" -Destination "installer_pkg/"
+          Copy-Item -Path "README.txt" -Destination "installer_pkg/"
+          
+          # Đọc tên tag để tạo tên file phiên bản
+          $tag = "${{ github.ref_name }}"
+          Write-Host "Tag version: $tag"
+          
+          Compress-Archive -Path "installer_pkg\*" -DestinationPath "refrigerator-manager-$tag.zip" -Force
+          Write-Host "Created archive: refrigerator-manager-$tag.zip"
 
-      - name: Create GitHub Release and Upload Asset
+      # Bước 7: Upload artifact cho job (lưu trữ tạm thời)
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: refrigerator-manager-${{ github.ref_name }}
+          path: refrigerator-manager-${{ github.ref_name }}.zip
+          retention-days: 7
+
+      # Bước 8: Tạo GitHub Release và upload asset
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: refrigerator-manager-installer.zip
+          files: refrigerator-manager-${{ github.ref_name }}.zip
           draft: false
           prerelease: false
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Bước 9: Báo cáo kết quả
+      - name: Success Summary
+        if: success()
+        run: |
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host " BUILD & RELEASE SUCCESSFUL!" -ForegroundColor Green
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host "Version: ${{ github.ref_name }}"
+          Write-Host "Tag: ${{ github.ref_name }}"
+          Write-Host "Release: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
+          Write-Host ""
+          Write-Host "Installer file: refrigerator-manager-${{ github.ref_name }}.zip"
+          Write-Host "==========================================" -ForegroundColor Green
