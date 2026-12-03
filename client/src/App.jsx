@@ -34,11 +34,15 @@ function NavBar({ isLocked }) {
 
 export default function App() {
   const [isLocked, setIsLocked] = useState(false);
+  const [lockSettings, setLockSettings] = useState(null);
 
   useEffect(() => {
     api.getSettings().then(res => {
       if (res.locked === 'true' || res.locked === true) {
         setIsLocked(true);
+      }
+      if (res.lock_settings) {
+        setLockSettings(res.lock_settings);
       }
     }).catch(err => console.error(err));
   }, []);
@@ -65,10 +69,10 @@ export default function App() {
         <NavBar isLocked={isLocked} />
         <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
           <Routes>
-            <Route path="/" element={<Fridges isLocked={isLocked} />} />
-            <Route path="/schools" element={<Schools isLocked={isLocked} />} />
+            <Route path="/" element={<Fridges lockSettings={lockSettings} />} />
+            <Route path="/schools" element={<Schools lockSettings={lockSettings} />} />
             <Route path="/stats" element={<Stats />} />
-            <Route path="/settings" element={<Settings isLocked={isLocked} onLockChange={(val) => setIsLocked(val)} />} />
+            <Route path="/settings" element={<Settings lockSettings={lockSettings} onLockChange={(val) => setIsLocked(val)} />} />
           </Routes>
         </div>
       </div>

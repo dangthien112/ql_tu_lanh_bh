@@ -46,6 +46,28 @@ export default function Schools({ lockSettings }) {
     setShowModal(true);
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (editingSchool) {
+      await api.updateSchool(editingSchool.id, { name, notes });
+    } else {
+      await api.addSchool({ name, notes });
+    }
+    setShowModal(false);
+    loadSchools();
+  };
+
+  const handleDelete = async (id) => {
+    if (lockSettings.delete_locked) {
+      alert('Xóa điểm trường đang bị khóa bởi Quản trị viên!');
+      return;
+    }
+    if (window.confirm('Xóa điểm trường này sẽ đưa các tủ thuộc trường về lại Kho tổng. Bạn có chắc chắn muốn xóa?')) {
+      await api.deleteSchool(id);
+      loadSchools();
+    }
+  };
+
   // Lọc dữ liệu
   const filteredSchools = schools.filter(s => {
     const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -65,7 +87,7 @@ export default function Schools({ lockSettings }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <h2>Danh sách Điểm trường</h2>
-        {!isLocked && (
+        {!lockSettings.add_locked && (
           <button 
             onClick={openAddModal}
             style={{ background: '#28a745', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}
@@ -119,9 +141,13 @@ export default function Schools({ lockSettings }) {
                   </td>
                   <td style={{ padding: '12px' }}>{s.notes}</td>
                   <td style={{ padding: '12px' }}>
-                    {!isLocked && (
+                    {!lockSettings.edit_locked && (
                       <>
                         <button onClick={() => openEditModal(s)} style={{ marginRight: '6px', padding: '4px 8px', background: '#ffc107', color: '#333', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Sửa</button>
+                      </>
+                    )}
+                    {!lockSettings.delete_locked && (
+                      <>
                         <button onClick={() => handleDelete(s.id)} style={{ padding: '4px 8px', background: '#dc3545', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Xóa</button>
                       </>
                     )}
