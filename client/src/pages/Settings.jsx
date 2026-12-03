@@ -27,6 +27,11 @@ export default function Settings({ isLocked, onLockChange }) {
     transfer_locked: false
   });
 
+  // Tự động kiểm tra cập nhật khi mở trang Settings
+  useEffect(() => {
+    checkAppUpdate();
+  }, []);
+
   // Load danh sách loại tủ và lock settings
   useEffect(() => {
     api.getFridgeTypes().then(setTypes).catch(console.error);
@@ -104,24 +109,30 @@ export default function Settings({ isLocked, onLockChange }) {
         setUpdateMessage(`Có phiên bản mới: v${res.latestVersion}!`);
       }
     } catch (err) {
-      setUpdateMessage('Không thể kiểm tra cập nhật: ' + (err.response?.data?.error || err.message));
+      const errorMsg = err.response?.data?.error || err.message || 'Lỗi kết nối';
+      setUpdateMessage('Không thể kiểm tra cập nhật: ' + errorMsg);
     }
   };
 
   // Áp dụng bản cập nhật
   const handleApplyUpdate = async () => {
-    if (!updateInfo?.downloadUrl) return;
+    if (!updateInfo?.downloadUrl) {
+      setUpdateMessage('Không tìm thấy link tải bản cập nhật.');
+      return;
+    }
+    
     if (!window.confirm('Hệ thống sẽ tải bản cập nhật và cài đặt tự động.\nDữ liệu trường và tủ của bạn sẽ được giữ nguyên an toàn.\n\nBạn có muốn tiếp tục?')) return;
 
     setUpdating(true);
     setUpdateMessage('Đang tải và cài đặt bản cập nhật...');
     try {
       const res = await api.applyUpdate(updateInfo.downloadUrl);
-      alert(res.message);
-      setUpdateMessage('Cập nhật thành công! Ứng dụng sẽ tự động đóng, vui lòng mở lại.');
+      setUpdateMessage(res.message || 'Cập nhật thành công! Ứng dụng sẽ tự động khởi động lại.');
     } catch (err) {
+      const errorMsg = err.response?.data?.error || err.message || 'Lỗi cập nhật';
+      setUpdateMessage('Lỗi cập nhật: ' + errorMsg);
+    } finally {
       setUpdating(false);
-      setUpdateMessage('Lỗi cập nhật: ' + (err.response?.data?.error || err.message));
     }
   };
 

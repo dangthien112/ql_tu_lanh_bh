@@ -1,0 +1,54 @@
+name: Build and Release Windows App
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies (Server & Client)
+        run: |
+          npm install
+          cd client
+          npm install
+
+      - name: Build React Frontend
+        run: npm run build
+
+      - name: Build Windows Executable (pkg)
+        run: |
+          npx pkg . --target node18-win-x64 --output refrigerator-manager.exe
+
+      - name: Create Installer Package (ZIP)
+        run: |
+          mkdir -p installer_pkg
+          copy refrigerator-manager.exe installer_pkg\
+          copy Cài_Đặt_Nhanh.bat installer_pkg\
+          copy install.ps1 installer_pkg\
+          copy README.txt installer_pkg\
+          cd installer_pkg
+          Compress-Archive -Path * -DestinationPath ../refrigerator-manager-installer.zip
+
+      - name: Create GitHub Release and Upload Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: refrigerator-manager-installer.zip
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
