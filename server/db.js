@@ -55,14 +55,17 @@ database.exec(`CREATE TABLE IF NOT EXISTS fridge_types (
 database.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('locked', 'false')`).run();
 database.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('visible_columns', '{"qr":true,"type":true,"date":true,"school":true,"notes":true}')`).run();
 
-// Seed mặc định cho các loại tủ
-const defaultTypes = ['Inverter', 'Thường', 'Mini', 'Đông'];
-defaultTypes.forEach(typeName => {
-  try {
-    database.prepare(`INSERT OR IGNORE INTO fridge_types (name) VALUES (?)`).run(typeName);
-  } catch (e) {
-    // Bỏ qua nếu đã tồn tại
-  }
-});
+// Seed mặc định cho các loại tủ (chỉ chèn khi bảng hoàn toàn trống)
+const countTypes = database.prepare('SELECT COUNT(*) as count FROM fridge_types').get().count;
+if (countTypes === 0) {
+  const defaultTypes = ['Inverter', 'Thường', 'Mini', 'Đông'];
+  defaultTypes.forEach(typeName => {
+    try {
+      database.prepare(`INSERT OR IGNORE INTO fridge_types (name) VALUES (?)`).run(typeName);
+    } catch (e) {
+      // Bỏ qua nếu đã tồn tại
+    }
+  });
+}
 
 module.exports = database;
