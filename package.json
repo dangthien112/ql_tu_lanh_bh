@@ -1,6 +1,6 @@
 {
   "name": "refrigerator-manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Quản lý tủ lạnh tại các điểm trường học",
   "main": "server/index.js",
   "bin": "server/index.js",
