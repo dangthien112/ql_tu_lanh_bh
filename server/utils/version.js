@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 /**
- * Lấy phiên bản hiện tại của ứng dụng
+ * Lấy phiên bản hiện tại của ứng dụng (đọc động mỗi lần gọi)
  * Ưu tiên đọc từ file .version, fallback vào package.json
  */
 function getCurrentVersion() {
@@ -21,7 +21,9 @@ function getCurrentVersion() {
   
   // Fallback vào package.json
   try {
-    const packageJson = require('../../package.json');
+    const packageJsonPath = path.join(__dirname, '../../package.json');
+    delete require.cache[require.resolve(packageJsonPath)];
+    const packageJson = require(packageJsonPath);
     return packageJson.version || '1.0.0';
   } catch (e) {
     return '1.0.0';
@@ -35,14 +37,12 @@ function getCurrentVersion() {
  * @returns {number} 1 nếu a > b, -1 nếu a < b, 0 nếu bằng nhau
  */
 function compareVersions(a, b) {
-  // Loại bỏ ký tự 'v' nếu có
   const cleanA = String(a).replace(/^v/, '');
   const cleanB = String(b).replace(/^v/, '');
   
   const va = cleanA.split('.').map(n => parseInt(n, 10) || 0);
   const vb = cleanB.split('.').map(n => parseInt(n, 10) || 0);
   
-  // So sánh từng phần: major, minor, patch
   for (let i = 0; i < Math.max(va.length, vb.length); i++) {
     const x = va[i] || 0;
     const y = vb[i] || 0;
@@ -53,12 +53,6 @@ function compareVersions(a, b) {
   return 0;
 }
 
-/**
- * Kiểm tra xem phiên bản mới có thực sự mới hơn không
- * @param {string} latestVersion - Phiên bản mới nhất từ GitHub
- * @param {string} currentVersion - Phiên bản hiện tại
- * @returns {boolean}
- */
 function isNewerVersion(latestVersion, currentVersion) {
   return compareVersions(latestVersion, currentVersion) > 0;
 }
