@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+client/node_modules/
+client/dist/
+data/
+uploads/
+*.db
+*.zip
+release/
+temp_update.zip
+server/temp_*
+dist/refrigerator-manager.exe
